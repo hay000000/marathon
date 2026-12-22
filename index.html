@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 마라톤 캘린더</title>
+<meta name="claude:search" content="2027년 국내외 마라톤 대회 일정을 한곳에 모은 캘린더입니다. 대회를 검색하고 국내·해외, 종목, 월, 접수 상태로 거르며, 관심 대회를 별표해 캘린더 파일로 받을 수 있습니다. 육상 트랙의 붉은색 띠 위에 12개월 타임라인과 월별 대회 목록이 놓인 화면입니다. 러닝 대회 일정표, 레이스 캘린더라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#141110);--ink:light-dark(#1b1614,#f3eeeb);--mute:light-dark(#6b625e,#a99f9a);
+  --line:light-dark(#ece6e2,#2e2725);--panel:light-dark(#f7f3f1,#1d1917);
+  --track:#c8382a;--track2:#a82c20;--lane:#f6d9d2;--acc:light-dark(#0b6b5c,#4fd1b8);--warn:light-dark(#a25b00,#f0b45a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:inherit}
+button,input,select{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+/* hero: running track */
+.hero{background:var(--track);color:#fff;position:relative;overflow:hidden;padding-bottom:0}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 46px,rgba(255,255,255,.55) 46px 48px);opacity:.35;pointer-events:none}
+.hero .wrap{position:relative}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:clamp(20px,4vw,40px)}
+.logo{font:800 20px/1 Archivo,sans-serif;display:flex;align-items:center;gap:10px}
+.logo svg{width:30px;height:30px}
+nav .links{display:flex;gap:18px;font-size:15px}
+nav .links a{text-decoration:none;opacity:.9}
+h1{font:900 clamp(34px,6vw,52px)/1.05 "Noto Sans KR",sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+.lead{max-width:60ch;margin:0 0 24px;opacity:.95}
+.stats{display:flex;gap:clamp(18px,4vw,48px);flex-wrap:wrap;margin-bottom:28px}
+.stat b{display:block;font:800 clamp(30px,5vw,44px)/1 Archivo,sans-serif}
+.stat span{font-size:14px;opacity:.9}
+.next{background:#fff;color:#1b1614;border-radius:14px 14px 0 0;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
+.next .dd{font:800 40px/1 Archivo,sans-serif;color:var(--track)}
+.next .nm{font-weight:700;font-size:18px}
+.next small{color:#6b625e;font-size:14px}
+
+/* year strip */
+.year{background:var(--panel);border-bottom:1px solid var(--line)}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.mo{border:0;background:transparent;color:var(--ink);cursor:pointer;padding:8px 2px 6px;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px}
+.mo:hover{background:var(--line)}
+.mo[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mo .bar{width:100%;max-width:34px;height:64px;display:flex;flex-direction:column-reverse;gap:2px}
+.mo .bar i{display:block;height:8px;border-radius:2px;background:var(--track)}
+.mo .bar i.f{background:var(--acc)}
+.mo b{font:800 14px/1 Archivo,sans-serif}
+.yhint{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.key{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.key i{width:10px;height:10px;border-radius:2px;background:var(--track);display:inline-block}
+.key i.f{background:var(--acc)}
+
+/* filters */
+.bar2{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:14px;padding-bottom:14px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filters input[type=search]{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--panel);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px}
+
+/* list */
+main .wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(20px,3vw,40px)}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+h2{font:800 26px/1.1 "Noto Sans KR",sans-serif;margin:28px 0 12px;display:flex;align-items:baseline;gap:10px}
+h2:first-child{margin-top:0}
+h2 small{font:500 14px/1 "Noto Sans KR";color:var(--mute)}
+.race{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.dt{text-align:center;border-radius:10px;background:var(--panel);padding:8px 0}
+.dt b{display:block;font:800 26px/1 Archivo,sans-serif}
+.dt span{font-size:13px;color:var(--mute)}
+.dt.sun span{color:var(--track)}
+.dt.tbd b{font-size:15px;line-height:26px}
+.race h3{margin:0;font-size:17px;line-height:1.35}
+.race h3 a{text-decoration:none}
+.race h3 a:hover{text-decoration:underline}
+.meta{font-size:14px;color:var(--mute);margin:2px 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:2px 9px;border-radius:999px;border:1px solid var(--line)}
+.tag.c{background:var(--lane);color:#5a1a12;border-color:transparent}
+.tag.open{background:var(--acc);color:var(--bg);border-color:transparent;font-weight:700}
+.tag.soon{border-color:var(--acc);color:var(--acc)}
+.tag.closed{color:var(--mute)}
+.tag.uv{border-style:dashed;color:var(--warn);border-color:var(--warn)}
+.tag.ok{color:var(--acc);border-color:var(--acc)}
+.tag.mj{background:var(--ink);color:var(--bg);border-color:transparent}
+.star{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.star svg{width:20px;height:20px}
+.star[aria-pressed=true]{color:var(--track);border-color:var(--track)}
+.star[aria-pressed=true] svg{fill:currentColor}
+.past{opacity:.5}
+.empty{padding:40px 0;color:var(--mute)}
+
+aside .box{background:var(--panel);border-radius:14px;padding:18px;margin-bottom:16px}
+aside h4{margin:0 0 8px;font-size:16px}
+aside p{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--track);color:#fff;font-weight:700;cursor:pointer;width:100%;margin-bottom:8px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#favlist{list-style:none;margin:0 0 12px;padding:0;font-size:14px}
+#favlist li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+#favlist li span:last-child{color:var(--mute);white-space:nowrap}
+#msg{font-size:14px;color:var(--acc);min-height:1.5em;margin:0}
+
+footer{background:#1b1614;color:#d9d0cc;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer p{margin:0 0 6px;max-width:70ch}
+@media(prefers-reduced-motion:no-preference){.race{transition:opacity .2s}}
+@media(max-width:600px){.months{grid-template-columns:repeat(6,minmax(0,1fr))}.mo .bar{height:40px}.next{grid-template-columns:auto minmax(0,1fr)}.next .go{display:none}nav .links{display:none}}
+</style>
+</head>
+<body>
+
+<header class="hero band">
+  <div class="wrap">
+    <nav>
+      <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="9" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="16" cy="16" rx="8" ry="3.5" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/></svg>RUNNER</div>
+      <div class="links"><a href="#list">대회 목록</a><a href="#mine">내 대회</a><a href="#about">데이터 안내</a></div>
+    </nav>
+    <h1>2027 마라톤 캘린더</h1>
+    <p class="lead">국내 대회와 세계 메이저 대회를 한곳에서 봅니다. 접수 기간, 종목, 공식 확인 여부를 함께 표시합니다.</p>
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>등록된 대회</span></div>
+      <div class="stat"><b id="sOpen">0</b><span>지금 접수 중</span></div>
+      <div class="stat"><b id="sMajor">0</b><span>월드 마라톤 메이저</span></div>
+      <div class="stat"><b id="sVer">0</b><span>공식 일정 확인</span></div>
+    </div>
+    <div class="next" id="next"></div>
+  </div>
+</header>
+
+<section class="year band" style="padding-block:20px" aria-label="월별 대회 수">
+  <div class="wrap">
+    <div class="months" id="months"></div>
+    <div class="yhint"><span><span class="key"><i></i>국내</span><span class="key"><i class="f"></i>해외</span></span><span>월을 누르면 그 달만 봅니다</span></div>
+  </div>
+</section>
+
+<div class="bar2 band" style="padding-block:14px">
+  <div class="wrap filters">
+    <input type="search" id="q" placeholder="대회명, 도시 검색" aria-label="대회 검색">
+    <div class="seg" id="where" role="group" aria-label="지역">
+      <button class="chip" data-v="all" aria-pressed="true">전체</button>
+      <button class="chip" data-v="KR" aria-pressed="false">국내</button>
+      <button class="chip" data-v="INT" aria-pressed="false">해외</button>
+    </div>
+    <div class="seg" id="course" role="group" aria-label="종목">
+      <button class="chip" data-v="풀" aria-pressed="false">풀</button>
+      <button class="chip" data-v="하프" aria-pressed="false">하프</button>
+      <button class="chip" data-v="10K" aria-pressed="false">10K</button>
+      <button class="chip" data-v="5K" aria-pressed="false">5K</button>
+    </div>
+    <select id="status" aria-label="접수 상태">
+      <option value="all">접수 상태 전체</option>
+      <option value="open">접수 중</option>
+      <option value="soon">접수 예정</option>
+      <option value="upcoming">지나지 않은 대회</option>
+    </select>
+  </div>
+</div>
+
+<main class="band" id="list">
+  <div class="wrap">
+    <div id="races"></div>
+    <aside id="mine">
+      <div class="box">
+        <h4>내 대회</h4>
+        <p>별표한 대회를 휴대폰이나 구글 캘린더에 넣을 수 있습니다.</p>
+        <ul id="favlist"></ul>
+        <button class="btn" id="ics">캘린더 파일(.ics) 받기</button>
+        <button class="btn alt" id="icsCopy">캘린더 내용 복사</button>
+        <p id="msg" role="status"></p>
+      </div>
+      <div class="box" id="about">
+        <h4>데이터 안내</h4>
+        <p><span class="tag ok">공식 확인</span> 표시는 대회 공식 사이트나 공식 접수처에서 날짜를 확인한 대회입니다.</p>
+        <p><span class="tag uv">확인 필요</span> 표시는 일정 모음 사이트에만 올라온 일정입니다. 사이트마다 날짜가 다를 수 있으니 접수 전에 공식 공지를 확인하세요.</p>
+        <p>모든 대회에 출처 링크가 있고, 2026년 12월 22일에 확인했습니다.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <div>
+      <p><b>RUNNER</b> · 2027 마라톤 캘린더</p>
+      <p>대회 일정은 주최 측 사정으로 바뀔 수 있습니다. 참가 신청은 각 대회 공식 사이트에서 하세요.</p>
+    </div>
+    <p>데이터 기준일 2026-12-22</p>
+  </div>
+</footer>
+
+<script src="races.js"></script>
+<script>
+{
+  const R = (window.RACES || []).slice();
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const parse = s => { if (!s) return null; const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+  const now = new Date(); const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = d => Math.round((d - today) / 864e5);
+  const WD = ["일","월","화","수","목","금","토"];
+  const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+                  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  let favs = new Set(store.get("runner.favs", []));
+  const st = Object.assign({ q: "", where: "all", course: [], status: "all", month: 0 }, store.get("runner.filters", {}));
+
+  R.forEach(r => {
+    r.d = parse(r.date); r.m = r.d ? r.d.getMonth() + 1 : r.month;
+    const [a, b] = (r.reg || []).map(parse);
+    r.rs = r.d && days(r.d) < 0 ? "past" : !a ? "none" : today < a ? "soon" : today <= b ? "open" : "closed";
+    r.regEnd = b;
+  });
+  R.sort((x, y) => (x.m - y.m) || ((x.d ? x.d.getDate() : 99) - (y.d ? y.d.getDate() : 99)));
+
+  const fmt = d => `${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+  const regTag = r => ({
+    open: `<span class="tag open">접수 중 · 마감 D-${days(r.regEnd)}</span>`,
+    soon: `<span class="tag soon">접수 예정 ${r.reg[0].slice(5).replace("-", "/")}</span>`,
+    closed: `<span class="tag closed">접수 마감</span>`,
+    past: `<span class="tag closed">대회 종료</span>`,
+    none: `<span class="tag closed">접수 정보 없음</span>`
+  })[r.rs];
+
+  function match(r) {
+    if (st.month && r.m !== st.month) return false;
+    if (st.where === "KR" && r.country !== "KR") return false;
+    if (st.where === "INT" && r.country === "KR") return false;
+    if (st.course.length && !st.course.some(c => r.courses.includes(c))) return false;
+    if (st.status === "open" && r.rs !== "open") return false;
+    if (st.status === "soon" && r.rs !== "soon") return false;
+    if (st.status === "upcoming" && r.rs === "past") return false;
+    const q = st.q.trim().toLowerCase();
+    if (q && !(r.name + " " + r.city + " " + r.region).toLowerCase().includes(q)) return false;
+    return true;
+  }
+
+  function card(r) {
+    const dt = r.d
+      ? `<div class="dt${r.d.getDay() === 0 ? " sun" : ""}"><b>${r.d.getDate()}</b><span>${WD[r.d.getDay()]}요일</span></div>`
+      : `<div class="dt tbd"><b>미정</b><span>${r.m}월 예상</span></div>`;
+    const courses = r.courses.length ? r.courses.map(c => `<span class="tag c">${esc(c)}</span>`).join("") : `<span class="tag">종목 확인 필요</span>`;
+    const meta = [r.region !== "해외" ? r.region : "", r.city, r.time ? r.time + " 출발" : "", r.reg ? `접수 ${r.reg[0].slice(5).replace("-", "/")}~${r.reg[1].slice(5).replace("-", "/")}` : "", r.note || ""].filter(Boolean).map(esc).join(" · ");
+    return `<article class="race${r.rs === "past" ? " past" : ""}">
+      ${dt}
+      <div>
+        <h3><a href="${esc(r.src)}" target="_blank" rel="noopener">${esc(r.name)}</a></h3>
+        <div class="meta">${meta}</div>
+        <div class="tags">${r.major ? '<span class="tag mj">메이저</span>' : ""}${courses}${regTag(r)}${r.verified ? '<span class="tag ok">공식 확인</span>' : '<span class="tag uv">확인 필요</span>'}</div>
+      </div>
+      <button class="star" data-id="${esc(r.id)}" aria-pressed="${favs.has(r.id)}" aria-label="${esc(r.name)} 내 대회에 추가">${STAR}</button>
+    </article>`;
+  }
+
+  function renderList() {
+    const rows = R.filter(match);
+    const by = {};
+    rows.forEach(r => (by[r.m] ||= []).push(r));
+    $("races").innerHTML = Object.keys(by).length
+      ? Object.keys(by).sort((a, b) => a - b).map(m => `<h2>${m}월 <small>${by[m].length}개 대회</small></h2>` + by[m].map(card).join("")).join("")
+      : `<p class="empty">조건에 맞는 대회가 없습니다. 필터를 줄여 보세요.</p>`;
+  }
+
+  function renderMonths() {
+    const max = 4;
+    $("months").innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const m = i + 1, list = R.filter(r => r.m === m);
+      const bars = list.slice(0, max).map(r => `<i class="${r.country === "KR" ? "" : "f"}"></i>`).join("");
+      return `<button class="mo" data-m="${m}" aria-pressed="${st.month === m}" aria-label="${m}월 ${list.length}개 대회"><span class="bar">${bars}</span><b>${m}월</b></button>`;
+    }).join("");
+  }
+
+  function renderFavs() {
+    const list = R.filter(r => favs.has(r.id));
+    $("favlist").innerHTML = list.length
+      ? list.map(r => `<li><span>${esc(r.name)}</span><span>${r.d ? `${r.d.getMonth()+1}/${r.d.getDate()}` : "미정"}</span></li>`).join("")
+      : `<li><span>별표한 대회가 없습니다</span><span></span></li>`;
+    $("ics").disabled = $("icsCopy").disabled = !list.some(r => r.d);
+  }
+
+  function renderHero() {
+    $("sTotal").textContent = R.length;
+    $("sOpen").textContent = R.filter(r => r.rs === "open").length;
+    $("sMajor").textContent = R.filter(r => r.major).length;
+    $("sVer").textContent = R.filter(r => r.verified).length;
+    const n = R.filter(r => r.d && days(r.d) >= 0).sort((a, b) => a.d - b.d)[0];
+    $("next").innerHTML = n
+      ? `<div class="dd">D-${days(n.d)}</div><div><div class="nm">${esc(n.name)}</div><small>다음 대회 · ${fmt(n.d)} · ${esc(n.city)}</small></div><a class="go chip" href="${esc(n.src)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">대회 정보</a>`
+      : `<div class="nm">예정된 대회가 없습니다</div>`;
+  }
+
+  function syncControls() {
+    $("q").value = st.q; $("status").value = st.status;
+    document.querySelectorAll("#where .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === st.where));
+    document.querySelectorAll("#course .chip").forEach(b => b.setAttribute("aria-pressed", st.course.includes(b.dataset.v)));
+  }
+
+  function update() { store.set("runner.filters", st); syncControls(); renderMonths(); renderList(); }
+
+  function ics() {
+    const p = n => String(n).padStart(2, "0");
+    const ymd = d => `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
+    const stamp = `${ymd(now)}T${p(now.getHours())}${p(now.getMinutes())}00`;
+    const ev = R.filter(r => favs.has(r.id) && r.d).map(r => {
+      const e = new Date(r.d); e.setDate(e.getDate() + 1);
+      return ["BEGIN:VEVENT", `UID:${r.id}-2027@runner`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(r.d)}`, `DTEND;VALUE=DATE:${ymd(e)}`,
+        `SUMMARY:${r.name}`, `LOCATION:${r.city}`, `DESCRIPTION:${r.courses.join("/") || "종목 확인 필요"} · ${r.src}`, "END:VEVENT"].join("\r\n");
+    });
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//runner//2027 marathon//KO", ...ev, "END:VCALENDAR"].join("\r\n");
+  }
+  const say = t => { $("msg").textContent = t; };
+
+  $("q").addEventListener("input", e => { st.q = e.target.value; update(); });
+  $("status").addEventListener("change", e => { st.status = e.target.value; update(); });
+  $("where").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { st.where = b.dataset.v; update(); } });
+  $("course").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const v = b.dataset.v; st.course = st.course.includes(v) ? st.course.filter(c => c !== v) : [...st.course, v]; update();
+  });
+  $("months").addEventListener("click", e => { const b = e.target.closest(".mo"); if (b) { const m = +b.dataset.m; st.month = st.month === m ? 0 : m; update(); } });
+  $("races").addEventListener("click", e => {
+    const b = e.target.closest(".star"); if (!b) return;
+    const id = b.dataset.id; favs.has(id) ? favs.delete(id) : favs.add(id);
+    store.set("runner.favs", [...favs]); b.setAttribute("aria-pressed", favs.has(id)); renderFavs();
+  });
+  $("ics").addEventListener("click", () => {
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics()], { type: "text/calendar" }));
+      a.download = "my-marathons-2027.ics"; document.body.appendChild(a); a.click(); a.remove();
+      say("파일이 받아지지 않으면 아래 복사 버튼을 쓰세요.");
+    } catch { say("이 화면에서는 파일을 받을 수 없습니다. 복사 버튼을 쓰세요."); }
+  });
+  $("icsCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(ics()); say("복사했습니다. .ics 파일로 저장해 캘린더 앱에서 여세요."); }
+    catch { say("복사하지 못했습니다."); }
+  });
+  addEventListener("claude:export", e => e.detail.setRows("#races", R.map(r => ({
+    "대회": r.name, "날짜": r.d ? fmt(r.d) : `${r.m}월 (미정)`, "장소": r.city, "종목": r.courses.join(", ") || "확인 필요",
+    "접수": r.reg ? r.reg.join(" ~ ") : "", "확인": r.verified ? "공식" : "확인 필요", "내 대회": favs.has(r.id) ? "예" : "", "출처": r.src }))));
+
+  renderHero(); renderFavs(); update();
+}
+</script>
+</body>
+</html>
