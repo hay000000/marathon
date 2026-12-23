@@ -1,0 +1,5 @@
+# Airflow는 setup.sh가 constraints 파일과 함께 따로 설치합니다:
+#   apache-airflow[postgres]==3.3.2 (Python 3.11)
+beautifulsoup4>=4.12
+requests>=2.31
+pytest>=8
