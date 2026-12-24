@@ -1,6 +1,7 @@
 """PostgreSQL 저장. DB-API 연결(psycopg2/psycopg)을 받아 씁니다."""
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import date, datetime, time
 from pathlib import Path
@@ -88,6 +89,11 @@ def group_races(rows: list[dict]) -> dict[str, list[dict]]:
     return groups
 
 
+def race_id(key: str) -> str:
+    """화면 별표와 API가 쓰는 대회 id. race_key가 같으면 늘 같습니다."""
+    return "r-" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
+
+
 def merge_races(conn) -> int:
     """source_race를 race_key로 묶어 marathon.race를 다시 만듭니다."""
     with conn.cursor() as cur:
@@ -101,9 +107,10 @@ def merge_races(conn) -> int:
         m["sources"] = [r["source"] for r in rs]
         m["source_urls"] = [r["source_url"] for r in rs]
         m["race_key"] = key
+        m["race_id"] = race_id(key)
         merged.append(m)
 
-    cols = ["race_key", *MERGE_FIELDS, "courses", "sources", "source_urls"]
+    cols = ["race_key", "race_id", *MERGE_FIELDS, "courses", "sources", "source_urls"]
     with conn.cursor() as cur:
         cur.execute("delete from marathon.race")
         for m in merged:

@@ -28,3 +28,9 @@ export AIRFLOW__API__PORT="${AIRFLOW_PORT:-8081}"   # 다른 Airflow(8080)와 �
 export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="postgresql+psycopg2://$PGUSER@$PGHOST:$PGPORT/$AIRFLOW_META_DB"
 # DAG가 쓰는 수집 결과 DB (Airflow 연결 id: marathon_db)
 export AIRFLOW_CONN_MARATHON_DB="postgresql://$MARATHON_PGUSER@$MARATHON_PGHOST:$MARATHON_PGPORT/$MARATHON_DB"
+
+# dbt (Airflow와 라이브러리가 겹치지 않게 따로 둔 conda 환경 marathon_dbt)
+export DBT_ENV="${DBT_ENV:-marathon_dbt}"
+export DBT_BIN="${DBT_BIN:-$CONDA_BASE/envs/$DBT_ENV/bin/dbt}"
+export DBT_PROJECT_DIR="$PIPELINE_DIR/dbt"
+export DBT_PROFILES_DIR="$PIPELINE_DIR/dbt"

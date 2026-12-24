@@ -1,0 +1,14 @@
+# 접속 정보는 환경 변수에서 읽습니다 (pipeline/scripts/env.sh가 설정).
+# 비밀번호를 비워 두면 libpq가 ~/.pgpass 를 읽습니다.
+marathon:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('MARATHON_PGHOST') }}"
+      port: "{{ env_var('MARATHON_PGPORT', '15432') | as_number }}"
+      user: "{{ env_var('MARATHON_PGUSER', 'postgres') }}"
+      password: "{{ env_var('MARATHON_PGPASSWORD', '') }}"
+      dbname: "{{ env_var('MARATHON_DB', 'postgres') }}"
+      schema: marathon
+      threads: 4

@@ -19,10 +19,37 @@ Airflow는 Windows에서 바로 돌지 않으므로 **WSL(Ubuntu)** 에서 실�
 
 ```
 init_schema → collect_runpick      ┐
-            → collect_runningwikii ┴→ merge_races → check_official_links → export_site_data
+            → collect_runningwikii ┴→ merge_races → check_official_links → dbt_build → export_site_data
 ```
 
-`export_site_data`는 캘린더 화면이 읽는 저장소 루트의 `races.js`를 다시 만듭니다.
+- `dbt_build`: `pipeline/dbt` 의 모델을 만들고 test합니다. test가 하나라도 실패하면 `export_site_data`를 건너뛰어, 화면에는 마지막으로 통과한 데이터가 남습니다.
+- `export_site_data`: dbt가 만든 `marathon.race_calendar`를 읽어 캘린더 화면이 읽는 저장소 루트의 `races.js`를 다시 만듭니다.
+
+## dbt (`pipeline/dbt`)
+
+수집(Airflow)과 변환(dbt)을 나눴습니다. dbt는 conda 환경 `marathon_dbt` 에 따로 설치합니다 (dbt-core 1.12, dbt-postgres 1.11).
+
+```
+source  marathon.source_race, race, link_check      (Airflow가 저장)
+  ↓ staging (view)  stg_race, stg_link_check        종목 표기 통일, 빈 값 정리, 앞뒤 바뀐 접수 기간 비우기
+  ↓ marts   (table) race_calendar                   화면·API용: 국내/해외·지역 판단, 접수 상태, 누를 링크, 종목 필터 컬럼
+```
+
+| test | 내용 |
+|---|---|
+| unique / not_null | race_id, race_key, 대회명, 대회일, 링크 주소 |
+| accepted_values | country(KR/INT), region(국내 17개 지역·기타·해외), race_month, reg_status |
+| assert_reg_period_valid | 접수 마감일 < 시작일인 행이 없어야 함 |
+| assert_courses_normalized | 풀코스·10km 같은 원래 표기가 남지 않아야 함 |
+| assert_source_race_unique | 원본 (사이트, id) 중복 없음 |
+| assert_source_reg_period, assert_reg_before_race | 원본 오타 경고 (warn) |
+| source freshness | 원본이 2일 넘게 갱신 안 되면 경고, 7일이면 실패 |
+
+```bash
+source scripts/env.sh && cd dbt
+$DBT_BIN build            # 모델 만들기 + test
+$DBT_BIN docs generate && $DBT_BIN docs serve --port 8082   # 테이블 설명·흐름 그래프
+```
 
 - `pipeline/data/manual_races.json`: 손으로 확인한 대회 (해외 메이저 등). 수집한 대회와 같은 대회면 이 값을 지키고 빈 칸만 채웁니다. id는 바꾸지 마세요 (화면의 '내 대회' 별표가 id로 저장됩니다).
 - `verified`(공식 확인)는 손으로 확인한 대회만 true입니다.
@@ -36,6 +63,8 @@ init_schema → collect_runpick      ┐
 | `marathon.race` | 날짜 + 정규화한 이름으로 합친 대회. 값이 겹치면 런픽 우선 |
 | `marathon.link_check` | 공식 링크가 실제로 열리는지 |
 | `marathon.collect_run` | 실행마다 받은 페이지·대회·실패 수 |
+| `marathon.stg_race`, `stg_link_check` (view) | dbt staging |
+| `marathon.race_calendar` (table) | dbt mart: 화면·API가 읽는 대회 목록 |
 
 ## 실행 (WSL 터미널)
 
@@ -43,7 +72,7 @@ init_schema → collect_runpick      ┐
 
 ```bash
 cd <저장소 경로>/pipeline   # WSL에서 본 경로, 예: /mnt/c/.../marathon/pipeline
-bash scripts/setup.sh     # 처음 한 번: conda env marathon_airflow, DB marathon_airflow, marathon 스키마
+bash scripts/setup.sh     # 처음 한 번: conda env marathon_airflow·marathon_dbt, DB marathon_airflow, marathon 스키마
 bash scripts/start.sh     # Airflow 띄우기 → http://localhost:8081
 ```
 

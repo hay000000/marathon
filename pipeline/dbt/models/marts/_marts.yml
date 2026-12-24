@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: race_calendar
+    description: 캘린더 화면(races.js)과 API가 읽는 대회 목록. 매일 dbt build로 다시 만듭니다
+    columns:
+      - name: race_id
+        description: 대회 id. 화면의 '내 대회' 별표가 이 값으로 저장됩니다
+        data_tests: [unique, not_null]
+      - name: name
+        description: 대회명
+        data_tests: [not_null]
+      - name: race_date
+        description: 대회일
+        data_tests: [not_null]
+      - name: race_month
+        description: 대회 월 (1~12)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: start_time
+        description: 출발 시각
+      - name: country
+        description: KR(국내) 또는 INT(해외)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [KR, INT]
+      - name: region
+        description: 국내 지역 (서울, 경기 ...), 해외는 '해외'
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [서울, 경기, 인천, 강원, 충북, 충남, 대전, 세종, 전북, 전남, 광주, 경북, 경남, 대구, 울산, 부산, 제주, 기타, 해외]
+      - name: city
+        description: 장소. 모르면 국내 지역 이름, 해외는 비어 있을 수 있음
+      - name: courses
+        description: 종목 (풀, 하프, 10K, 5K, 그 밖은 원래 표기)
+      - name: has_full
+        description: 풀코스가 있는지 (필터용)
+      - name: has_half
+        description: 하프가 있는지 (필터용)
+      - name: has_10k
+        description: 10K가 있는지 (필터용)
+      - name: has_5k
+        description: 5K가 있는지 (필터용)
+      - name: reg_start
+        description: 접수 시작일
+      - name: reg_end
+        description: 접수 마감일 (미공표면 비어 있음)
+      - name: reg_status
+        description: "만든 날 기준 접수 상태: upcoming(접수 전), open(접수 중), closed(마감), unknown(정보 없음)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [upcoming, open, closed, unknown]
+      - name: organizer
+        description: 주최·주관
+      - name: official_url
+        description: 공식 홈페이지 또는 신청 페이지
+      - name: official_url_ok
+        description: 공식 링크가 열리는지 (마지막 확인 기준)
+      - name: link_url
+        description: 사람이 누를 링크 (열리는 공식 링크, 아니면 수집한 페이지)
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: sources
+        description: 이 대회가 실린 사이트 목록
+      - name: source_urls
+        description: 사이트별 출처 페이지 주소
+      - name: source_count
+        description: 이 대회를 다룬 사이트 수
+      - name: built_at
+        description: 이 테이블을 만든 시각
