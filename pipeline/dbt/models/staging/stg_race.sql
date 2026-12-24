@@ -17,8 +17,16 @@ select
     case when r.reg_end < r.reg_start then null else r.reg_end   end as reg_end,
     nullif(trim(r.organizer), '')                  as organizer,
     case when r.official_url ~ '^https?://' then r.official_url end as official_url,
+    nullif(trim(r.country), '')                    as country_code,
+    r.race_month,
+    r.verified,
+    r.major,
+    nullif(trim(r.note), '')                       as note,
     r.sources,
     r.source_urls,
+    -- 손으로 정리한 목록이 적어 둔 출처, 그리고 수집한 사이트 중 첫 페이지
+    r.source_urls[array_position(r.sources, 'manual')] as manual_url,
+    (select u from unnest(r.sources, r.source_urls) as t (s, u) where s <> 'manual' limit 1) as collected_url,
     r.updated_at
 from race r
 left join lateral (

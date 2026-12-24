@@ -1,10 +1,11 @@
 """마라톤 대회 수집 DAG.
 
-init_schema → (collect_runpick, collect_runningwikii) → merge_races → check_official_links → dbt_build → export_site_data
+init_schema → (load_manual, collect_runpick, collect_runningwikii) → merge_races → check_official_links → dbt_build → export_site_data
 
+- load_manual: 손으로 확인한 대회(pipeline/data/manual_races.json)를 출처 manual 로 넣습니다. 합칠 때 가장 먼저 씁니다.
 - dbt_build: pipeline/dbt 의 모델을 만들고 test합니다 (staging view → mart table marathon.race_calendar).
   test가 실패하면 export_site_data를 건너뛰어, 화면에는 마지막으로 test를 통과한 데이터가 남습니다.
-- export_site_data: race_calendar를 읽어 캘린더 화면이 읽는 저장소 루트의 races.js를 다시 만듭니다.
+- export_site_data: race_calendar를 그대로 읽어 캘린더 화면이 읽는 저장소 루트의 races.js를 다시 만듭니다.
 
 - 결과는 Airflow 연결 `marathon_db`(PostgreSQL)의 `marathon` 스키마에 저장합니다.
 - marathon82.com은 약관이 자동 수집을 금지해서 수집하지 않습니다.
@@ -24,7 +25,7 @@ from airflow.sdk import Param, dag, get_current_context, task
 
 from marathon_pipeline import db, export
 from marathon_pipeline.fetch import PoliteSession
-from marathon_pipeline.sources import runningwikii, runpick
+from marathon_pipeline.sources import manual, runningwikii, runpick
 
 log = logging.getLogger(__name__)
 CONN_ID = "marathon_db"
@@ -74,6 +75,18 @@ def marathon_collect():
             db.init_schema(conn)
         finally:
             conn.close()
+
+    @task
+    def load_manual():
+        stats = _run(manual.SOURCE, manual.collect)
+        conn = _conn()
+        try:
+            ids = [r["source_id"] for r in manual.collect({})]
+            removed = db.remove_stale(conn, manual.SOURCE, ids)
+        finally:
+            conn.close()
+        log.info("손으로 정리한 대회 %s개 (목록에서 빠져 지운 것 %s개)", stats["parsed"], removed)
+        return stats
 
     @task
     def collect_runpick(params=None):
@@ -129,17 +142,17 @@ def marathon_collect():
         return f"{dbt} source freshness {args} && {dbt} build {args} --vars {year_vars}"
 
     @task  # dbt test를 통과했을 때만 화면 데이터를 바꿉니다
-    def export_site_data(params=None):
+    def export_site_data():
         conn = _conn()
         try:
-            n = export.write_site_js(conn, int(params["year"]), pendulum.now("Asia/Seoul"))
+            n = export.write_site_js(conn, pendulum.now("Asia/Seoul"))
         finally:
             conn.close()
         log.info("%s 에 대회 %s개를 썼습니다", export.SITE_JS, n)
         return n
 
     init = init_schema()
-    sources = [collect_runpick(), collect_runningwikii()]
+    sources = [load_manual(), collect_runpick(), collect_runningwikii()]
     merged = merge_races()
     init >> sources >> merged >> check_official_links() >> dbt_build() >> export_site_data()
 
