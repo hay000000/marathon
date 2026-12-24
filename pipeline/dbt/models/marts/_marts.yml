@@ -11,11 +11,11 @@ models:
         description: 대회명
         data_tests: [not_null]
       - name: race_date
-        description: 대회일
-        data_tests: [not_null]
+        description: 대회일 (미정이면 비어 있고 race_month만 있음)
       - name: race_month
         description: 대회 월 (1~12)
         data_tests:
+          - not_null
           - accepted_values:
               arguments:
                 values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
@@ -23,11 +23,10 @@ models:
       - name: start_time
         description: 출발 시각
       - name: country
-        description: KR(국내) 또는 INT(해외)
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: [KR, INT]
+        description: 나라 코드. KR(국내), 손으로 정리한 해외 대회는 JP·US 등, 수집한 해외 대회는 INT
+        data_tests: [not_null]
+      - name: is_domestic
+        description: 국내 대회인지 (country = KR)
       - name: region
         description: 국내 지역 (서울, 경기 ...), 해외는 '해외'
         data_tests:
@@ -62,14 +61,20 @@ models:
         description: 공식 홈페이지 또는 신청 페이지
       - name: official_url_ok
         description: 공식 링크가 열리는지 (마지막 확인 기준)
+      - name: verified
+        description: 사람이 공식 사이트에서 날짜를 확인했는지 (화면의 '공식 확인' 표시)
+      - name: major
+        description: 세계 메이저 마라톤인지
+      - name: note
+        description: "메모 (예: 공식 발표 전 예상 일정)"
       - name: link_url
-        description: 사람이 누를 링크 (열리는 공식 링크, 아니면 수집한 페이지)
+        description: 사람이 누를 링크 (공식 확인한 대회는 확인한 출처, 아니면 열리는 공식 링크, 아니면 수집한 페이지)
         data_tests:
           - not_null:
               config:
                 severity: warn
       - name: sources
-        description: 이 대회가 실린 사이트 목록
+        description: 이 대회가 실린 출처 목록 (manual은 손으로 정리한 목록)
       - name: source_urls
         description: 사이트별 출처 페이지 주소
       - name: source_count

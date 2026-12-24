@@ -18,7 +18,8 @@ Airflow는 Windows에서 바로 돌지 않으므로 **WSL(Ubuntu)** 에서 실�
 ## DAG `marathon_collect` (매일 06:00 KST)
 
 ```
-init_schema → collect_runpick      ┐
+init_schema → load_manual          ┐
+            → collect_runpick      ┤
             → collect_runningwikii ┴→ merge_races → check_official_links → dbt_build → export_site_data
 ```
 
@@ -51,7 +52,8 @@ $DBT_BIN build            # 모델 만들기 + test
 $DBT_BIN docs generate && $DBT_BIN docs serve --port 8082   # 테이블 설명·흐름 그래프
 ```
 
-- `pipeline/data/manual_races.json`: 손으로 확인한 대회 (해외 메이저 등). 수집한 대회와 같은 대회면 이 값을 지키고 빈 칸만 채웁니다. id는 바꾸지 마세요 (화면의 '내 대회' 별표가 id로 저장됩니다).
+- `pipeline/data/manual_races.json`: 손으로 확인한 대회 (해외 메이저 등). `load_manual`이 출처 `manual`로 넣고, `merge_races`가 가장 먼저 씁니다: 같은 대회면 이 값을 지키고 빈 칸만 채웁니다. id는 바꾸지 마세요 (화면의 '내 대회' 별표가 id로 저장됩니다).
+- 화면(`races.js`)과 API(`api/`)는 같은 `marathon.race_calendar`를 읽어 대회 목록이 같습니다.
 - `verified`(공식 확인)는 손으로 확인한 대회만 true입니다.
 - 접수 기간 `reg`는 시작일과 마감일이 둘 다 있을 때만 넣습니다.
 - 지역을 못 찾은 대회는 해외(`country: INT`, `region: 해외`)로 봅니다.

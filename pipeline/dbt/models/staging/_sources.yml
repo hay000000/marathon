@@ -16,7 +16,7 @@ sources:
           - name: name
             data_tests: [not_null]
       - name: race
-        description: 사이트를 합친 대회 (파이썬 merge_races가 날짜·이름·공식 도메인으로 묶음)
+        description: 출처를 합친 대회 (파이썬 merge_races가 날짜·이름·공식 도메인으로 묶음, 손으로 정리한 값 우선)
         columns:
           - name: race_key
             data_tests: [unique, not_null]
