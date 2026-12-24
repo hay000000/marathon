@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_race
+    description: 합친 대회의 형식을 맞춘 것 (종목 표기 통일, 빈 값 정리)
+    columns:
+      - name: race_id
+        description: 대회 id (r- + race_key의 sha1 앞 10자리)
+        data_tests: [unique, not_null]
+      - name: race_name
+        description: 대회명
+        data_tests: [not_null]
+      - name: courses
+        description: 종목 (풀, 하프, 10K, 5K, 그 밖은 원래 표기)
+  - name: stg_link_check
+    description: 공식 링크가 열리는지 확인한 결과
+    columns:
+      - name: url
+        data_tests: [unique]

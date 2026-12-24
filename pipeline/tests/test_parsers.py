@@ -9,6 +9,7 @@ def test_courses():
     assert N.courses("풀코스·하프·10K·5K") == ["풀", "하프", "10K", "5K"]
     assert N.courses("하프, 10km, 5km") == ["하프", "10K", "5K"]
     assert N.courses("10km · 5.18km") == ["10K", "5.18K"]
+    assert N.courses("풀마라톤, 하프마라톤") == ["풀", "하프"]
 
 
 def test_dates_and_key():

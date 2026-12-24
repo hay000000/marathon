@@ -40,6 +40,8 @@ create table if not exists marathon.race (
     updated_at    timestamptz not null default now()
 );
 create index if not exists race_date_idx on marathon.race (race_date);
+-- 화면·API가 쓰는 대회 id (race_key의 sha1 앞 10자리, 매번 같음)
+alter table marathon.race add column if not exists race_id text;
 
 -- 공식 사이트 링크가 실제로 열리는지
 create table if not exists marathon.link_check (
@@ -86,6 +88,7 @@ comment on column marathon.source_race.last_seen_at  is '마지막으로 수집�
 
 comment on table  marathon.race is '사이트를 합친 대회. 날짜와 이름으로 같은 대회를 묶고, 값이 겹치면 런픽 값을 우선';
 comment on column marathon.race.race_key     is '묶음 키: 대회일|정규화한 대회명';
+comment on column marathon.race.race_id      is '대회 id: r- + race_key의 sha1 앞 10자리 (화면 별표·API가 씀)';
 comment on column marathon.race.name         is '대회명';
 comment on column marathon.race.race_date    is '대회일';
 comment on column marathon.race.start_time   is '출발 시각';

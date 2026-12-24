@@ -1,16 +1,22 @@
 """마라톤 대회 수집 DAG.
 
-init_schema → (collect_runpick, collect_runningwikii) → merge_races → check_official_links → export_site_data
+init_schema → (collect_runpick, collect_runningwikii) → merge_races → check_official_links → dbt_build → export_site_data
 
-- export_site_data: 캘린더 화면이 읽는 저장소 루트의 races.js를 다시 만듭니다.
+- dbt_build: pipeline/dbt 의 모델을 만들고 test합니다 (staging view → mart table marathon.race_calendar).
+  test가 실패하면 export_site_data를 건너뛰어, 화면에는 마지막으로 test를 통과한 데이터가 남습니다.
+- export_site_data: race_calendar를 읽어 캘린더 화면이 읽는 저장소 루트의 races.js를 다시 만듭니다.
 
 - 결과는 Airflow 연결 `marathon_db`(PostgreSQL)의 `marathon` 스키마에 저장합니다.
 - marathon82.com은 약관이 자동 수집을 금지해서 수집하지 않습니다.
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
+import shlex
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 import pendulum
 from airflow.providers.postgres.hooks.postgres import PostgresHook
@@ -22,6 +28,9 @@ from marathon_pipeline.sources import runningwikii, runpick
 
 log = logging.getLogger(__name__)
 CONN_ID = "marathon_db"
+DBT_DIR = Path(__file__).resolve().parents[1] / "dbt"
+# dbt는 Airflow와 라이브러리가 겹치지 않게 따로 둔 conda 환경(marathon_dbt)에 있습니다 (scripts/env.sh)
+DBT_BIN = os.environ.get("DBT_BIN", str(Path.home() / "miniconda3/envs/marathon_dbt/bin/dbt"))
 
 
 def _conn():
@@ -111,7 +120,15 @@ def marathon_collect():
         log.info("링크 %s개 중 열리지 않음 %s개", len(out), bad)
         return {"checked": len(out), "broken": bad}
 
-    @task(trigger_rule="all_done")  # 링크 확인이 실패해도 화면 데이터는 만듭니다
+    @task.bash(trigger_rule="all_done")  # 링크 확인이 실패해도 마지막 확인 결과로 만듭니다
+    def dbt_build(params=None):
+        d = shlex.quote(str(DBT_DIR))
+        dbt = f"{shlex.quote(DBT_BIN)} --no-use-colors"
+        args = f"--project-dir {d} --profiles-dir {d}"
+        year_vars = shlex.quote(json.dumps({"year": int(params["year"])}))
+        return f"{dbt} source freshness {args} && {dbt} build {args} --vars {year_vars}"
+
+    @task  # dbt test를 통과했을 때만 화면 데이터를 바꿉니다
     def export_site_data(params=None):
         conn = _conn()
         try:
@@ -124,7 +141,7 @@ def marathon_collect():
     init = init_schema()
     sources = [collect_runpick(), collect_runningwikii()]
     merged = merge_races()
-    init >> sources >> merged >> check_official_links() >> export_site_data()
+    init >> sources >> merged >> check_official_links() >> dbt_build() >> export_site_data()
 
 
 marathon_collect()

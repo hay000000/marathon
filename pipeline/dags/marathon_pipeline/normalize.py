@@ -5,7 +5,7 @@ import re
 from datetime import date, time
 
 _COURSE_MAP = [
-    (r"풀\s*코스|^풀$|full|^42(\.\d+)?k", "풀"),
+    (r"풀\s*코스|풀\s*마라톤|^풀$|full|^42(\.\d+)?k", "풀"),
     (r"하프|half|^21(\.\d+)?k", "하프"),
     (r"^(10)\s*(k|km)$", "10K"),
     (r"^(5)\s*(k|km)$", "5K"),

@@ -1,4 +1,4 @@
-"""marathon.race → 캘린더 화면이 읽는 races.js 만들기.
+"""marathon.race_calendar(dbt mart) → 캘린더 화면이 읽는 races.js 만들기.
 
 화면이 기대하는 한 대회의 모양 (index.html 기준):
   id, name, date('YYYY-MM-DD'|null), month(date가 null일 때), country('KR'|그 밖), region('해외'면 해외),
@@ -6,12 +6,11 @@
 
 - 손으로 정리한 대회(pipeline/data/manual_races.json)를 먼저 두고, 수집한 대회와 같은 대회면 빈 칸만 채웁니다.
   손으로 정리한 대회의 id는 그대로 둡니다 (화면의 '내 대회' 별표가 id로 저장되기 때문).
-- 수집한 대회의 id는 race_key에서 만들어 매번 같습니다.
+- 수집한 대회의 id(race_id)는 merge_races가 race_key에서 만들어 매번 같습니다.
 - verified(공식 확인)는 사람이 공식 사이트에서 확인한 대회에만 true. 수집한 대회는 false.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from datetime import date, datetime
@@ -27,13 +26,13 @@ PLACEHOLDER_CITY = {"", "장소 확인 필요"}
 
 
 def fetch_rows(conn, year: int) -> list[dict]:
+    """dbt가 만든 marathon.race_calendar 를 읽습니다 (종목 통일, 지역·해외 판단, 링크 선택은 dbt에서)."""
     sql = """
-        select r.race_key, r.name, r.race_date, r.start_time, r.region, r.venue, r.courses,
-               r.reg_start, r.reg_end, r.official_url, r.source_urls, coalesce(l.ok, false) as link_ok
-        from marathon.race r
-        left join marathon.link_check l on l.url = r.official_url
-        where extract(year from r.race_date) = %s
-        order by r.race_date, r.name
+        select race_id, name, race_date, start_time, country, region, city, courses,
+               reg_start, reg_end, link_url
+        from marathon.race_calendar
+        where extract(year from race_date) = %s
+        order by race_date, name
     """
     with conn.cursor() as cur:
         cur.execute(sql, [year])
@@ -42,21 +41,17 @@ def fetch_rows(conn, year: int) -> list[dict]:
 
 
 def to_entry(row: dict) -> dict:
-    region = row["region"] if row["region"] in N.REGIONS or row["region"] == "기타" else None
-    region = region or N.region(f"{row['name']} {row['venue'] or ''}")
-    domestic = region is not None
-    courses = list(dict.fromkeys(c for c in (N.course(x) for x in row["courses"] or []) if c))
+    """race_calendar 한 행 → 화면이 읽는 대회 하나."""
     e = {
-        "id": "r-" + hashlib.sha1(row["race_key"].encode("utf-8")).hexdigest()[:10],
+        "id": row["race_id"],
         "name": row["name"],
         "date": row["race_date"].isoformat() if row["race_date"] else None,
-        "country": "KR" if domestic else "INT",
-        "region": region if domestic else "해외",
-        "city": row["venue"] or region or "장소 확인 필요",
-        "courses": courses,
+        "country": row["country"],
+        "region": row["region"],
+        "city": row["city"] or "장소 확인 필요",
+        "courses": list(row["courses"] or []),
         "verified": False,
-        # 열리는 공식 링크가 있으면 그것, 아니면 수집한 페이지
-        "src": row["official_url"] if row["official_url"] and row["link_ok"] else (row["source_urls"] or [None])[0],
+        "src": row["link_url"],
     }
     if row["start_time"]:
         e["time"] = row["start_time"].strftime("%H:%M")

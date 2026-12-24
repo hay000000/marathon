@@ -1,0 +1,22 @@
+# 마라톤 대회 데이터 변환 (dbt)
+# 원본(Airflow가 수집) → staging(형식 맞추기, view) → marts(화면·API가 읽는 table)
+name: marathon
+version: "1.0.0"
+profile: marathon
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, logs]
+
+vars:
+  year: 2027          # 캘린더에 올릴 대회 연도
+  regions: [서울, 경기, 인천, 강원, 충북, 충남, 대전, 세종, 전북, 전남, 광주, 경북, 경남, 대구, 울산, 부산, 제주]
+
+models:
+  marathon:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

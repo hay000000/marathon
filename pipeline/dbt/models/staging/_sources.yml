@@ -1,0 +1,31 @@
+version: 2
+
+sources:
+  - name: marathon
+    description: Airflow DAG marathon_collect가 수집·저장한 원본 (pipeline/sql/schema.sql)
+    schema: marathon
+    tables:
+      - name: source_race
+        description: 사이트별 원본 대회 정보. 한 사이트의 한 대회가 한 행
+        config:
+          loaded_at_field: last_seen_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 7, period: day}
+        columns:
+          - name: name
+            data_tests: [not_null]
+      - name: race
+        description: 사이트를 합친 대회 (파이썬 merge_races가 날짜·이름·공식 도메인으로 묶음)
+        columns:
+          - name: race_key
+            data_tests: [unique, not_null]
+          - name: race_id
+            data_tests: [unique, not_null]
+      - name: link_check
+        description: 공식 링크가 실제로 열리는지 확인한 결과
+        columns:
+          - name: url
+            data_tests: [unique, not_null]
+      - name: collect_run
+        description: 수집 실행 기록 (사이트별 한 행)
