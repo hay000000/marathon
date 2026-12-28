@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), sans-serif;
+  --font-heading: var(--font-body), system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-track: var(--track);
+  --color-track-ink: var(--track-ink);
+  --color-infield: var(--infield);
+  --color-saturday: var(--saturday);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+}
+
+/* track: 우레탄 트랙 바닥(흰 글자용), track-ink: 배경 위에 쓰는 붉은 글자, infield: 트랙 안쪽 잔디 = 접수 중 */
+:root {
+  color-scheme: light dark;
+  --radius: 0.5rem;
+  --track: #b5382a;
+  --track-ink: #ab3022;
+  --infield: #17624f;
+  --saturday: #2a56a5;
+  --background: #ffffff;
+  --foreground: #1f1c1b;
+  --popover: #ffffff;
+  --popover-foreground: #1f1c1b;
+  --primary: #1f1c1b;
+  --primary-foreground: #ffffff;
+  --secondary: #eff1f0;
+  --secondary-foreground: #1f1c1b;
+  --muted: #eff1f0;
+  --muted-foreground: #5d6361;
+  --accent: #eff1f0;
+  --accent-foreground: #1f1c1b;
+  --destructive: #ab3022;
+  --border: #dce0de;
+  --input: #858d8a;
+  --ring: #2a56a5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --track: #9c3024;
+    --track-ink: #f08a7b;
+    --infield: #6fcbaf;
+    --saturday: #92b4f2;
+    --background: #191c1b;
+    --foreground: #eceeed;
+    --popover: #222625;
+    --popover-foreground: #eceeed;
+    --primary: #eceeed;
+    --primary-foreground: #191c1b;
+    --secondary: #2a2f2d;
+    --secondary-foreground: #eceeed;
+    --muted: #2a2f2d;
+    --muted-foreground: #a7afac;
+    --accent: #2a2f2d;
+    --accent-foreground: #eceeed;
+    --destructive: #f08a7b;
+    --border: #363c3a;
+    --input: #75807c;
+    --ring: #92b4f2;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
