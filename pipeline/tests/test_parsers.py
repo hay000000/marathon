@@ -10,6 +10,10 @@ def test_courses():
     assert N.courses("하프, 10km, 5km") == ["하프", "10K", "5K"]
     assert N.courses("10km · 5.18km") == ["10K", "5.18K"]
     assert N.courses("풀마라톤, 하프마라톤") == ["풀", "하프"]
+    # 괄호 안의 쉼표에서 자르지 않음, '추후 안내' 같은 값은 종목이 아님
+    assert N.courses("11k-개인, 11k-커플런(2인-남,여)") == ["11k-개인", "11k-커플런(2인-남,여)"]
+    assert N.courses("앱런(캐처카 추격, 거리 제한 없음), 5km") == ["앱런(캐처카 추격, 거리 제한 없음)", "5K"]
+    assert N.courses("추후 안내") == [] and N.courses("미정") == []
 
 
 def test_dates_and_key():

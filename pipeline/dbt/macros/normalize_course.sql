@@ -3,6 +3,7 @@
 {% macro normalize_course(col) -%}
 case
   when nullif(trim({{ col }}), '') is null then null
+  when lower(trim({{ col }})) ~ '^(추후\s*(안내|공지|공개|발표)|미정|미공개|미공표|tbd|tba|-)$' then null
   when lower(replace({{ col }}, ' ', '')) ~ '풀코스|풀마라톤|^풀$|full|^42(\.\d+)?k' then '풀'
   when lower(replace({{ col }}, ' ', '')) ~ '하프|half|^21(\.\d+)?k' then '하프'
   when lower(replace({{ col }}, ' ', '')) ~ '^\d+(\.\d+)?(k|km)$'
