@@ -10,6 +10,7 @@ import {
   type Filters, type Meta, type Race, type View,
 } from "@/lib/races";
 import { cn } from "@/lib/utils";
+import { useMarkFinder } from "./back-link";
 import { FilterPanel } from "./filter-panel";
 import { MonthLanes } from "./month-lanes";
 import { RaceCalendar } from "./race-calendar";
@@ -22,6 +23,7 @@ export function RaceFinder({ races, meta, today, initial, initialView }: {
   initial: Filters;
   initialView: View;
 }) {
+  useMarkFinder();
   const [filters, setFilters] = useState(initial);
   const [view, setView] = useState(initialView);
 

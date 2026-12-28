@@ -16,6 +16,7 @@ export type Race = {
   major: boolean;
   note: string | null;
   link_url: string | null;
+  official_url: string | null;
 };
 
 export type Meta = { total: number; built_at: string | null; regions: string[] };
@@ -77,6 +78,34 @@ export function calendarWeeks(month: number): (number | null)[][] {
 
 /** 달력 칸에서는 모두 같은 앞머리(2027, 제12회)를 빼고 보여 줍니다. */
 export const shortName = (name: string) => name.replace(/^(?:(?:2027년?|제\s*\d+회)\s+)+(?=\S)/, "");
+
+/** 날짜가 정해졌으면 "2027년 3월 21일 일요일" */
+export const fullDate = (race: Pick<Race, "date" | "month">) =>
+  race.date
+    ? `${race.date.slice(0, 4)}년 ${shortDate(race.date)} ${weekday(race.date).label}요일`
+    : `${YEAR}년 ${race.month}월 중, 날짜 미정`;
+
+export function whenLabel(today: string, date: string): string {
+  const n = daysBetween(today, date);
+  return n === 0 ? "오늘" : n > 0 ? `${n}일 남음` : `${-n}일 전`;
+}
+
+/** 알려진 날짜와 오늘을 시간 순으로 놓습니다. 같은 날이면 오늘이 앞입니다. */
+export function keyDates(race: Pick<Race, "date" | "registration">, today: string) {
+  const { start, end } = race.registration;
+  return [
+    { label: "오늘", date: today },
+    { label: "접수 시작", date: start },
+    { label: "접수 마감", date: end },
+    { label: "대회일", date: race.date },
+  ]
+    .filter((d): d is { label: string; date: string } => d.date !== null)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** 링크가 공식 사이트인지, 날짜를 확인한 페이지인지, 일정 모음 사이트인지 */
+export const linkKind = (race: Pick<Race, "link_url" | "official_url" | "verified">) =>
+  race.link_url === race.official_url ? "official" : race.verified ? "verified" : "listing";
 
 /** API의 status는 하루 한 번 계산된 값이라, 오늘 날짜로 다시 계산합니다. */
 export function regStatus(race: Pick<Race, "date" | "registration">, today: string): RegStatus {

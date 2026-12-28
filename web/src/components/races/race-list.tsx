@@ -1,8 +1,9 @@
-import { BadgeCheck, ExternalLink } from "lucide-react";
-import { COURSES, daysBetween, groupRaces, placeOf, regStatus, safeLink, shortDate, weekday, type Race } from "@/lib/races";
+import { BadgeCheck } from "lucide-react";
+import Link from "next/link";
+import { COURSES, daysBetween, groupRaces, placeOf, regStatus, shortDate, weekday, type Race } from "@/lib/races";
 import { cn } from "@/lib/utils";
 
-function Registration({ race, today }: { race: Race; today: string }) {
+export function Registration({ race, today }: { race: Race; today: string }) {
   const { start, end } = race.registration;
   const status = regStatus(race, today);
   if (status === "open") {
@@ -34,19 +35,15 @@ function Registration({ race, today }: { race: Race; today: string }) {
 const MAX_COURSES = 6;
 
 export function RaceItem({ race, today }: { race: Race; today: string }) {
-  const link = safeLink(race.link_url);
   const extra = race.courses.slice(MAX_COURSES);
   return (
     <li className="grid gap-x-6 gap-y-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_11rem]">
       <div>
         <h4 className="text-lg leading-snug font-bold">
-          {link ? (
-            <a href={link} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
-              {race.name}
-              <ExternalLink aria-hidden className="ml-1.5 inline size-3.5 align-baseline text-muted-foreground" />
-              <span className="sr-only"> (새 창)</span>
-            </a>
-          ) : race.name}
+          {/* 화면에 보이는 대회를 모두 미리 불러오면 API 요청이 몰려서 끕니다 */}
+          <Link href={`/races/${encodeURIComponent(race.id)}`} prefetch={false} className="underline-offset-4 hover:underline">
+            {race.name}
+          </Link>
         </h4>
         <p className="mt-1 line-clamp-2 text-[15px] text-muted-foreground">
           {race.start_time && <span className="mr-2.5 text-foreground tabular-nums">{race.start_time} 출발</span>}

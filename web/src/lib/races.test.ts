@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  EMPTY_FILTERS, calendarWeeks, daysBetween, filtersToQuery, firstMonth, groupRaces, matchesExceptMonth, parseFilters, parseView,
-  placeOf, regStatus, safeLink, shortName, stampInSeoul, todayInSeoul, weekday, type Race,
+  EMPTY_FILTERS, calendarWeeks, daysBetween, filtersToQuery, firstMonth, fullDate, groupRaces, keyDates, linkKind, matchesExceptMonth, parseFilters, parseView,
+  placeOf, regStatus, safeLink, shortName, stampInSeoul, todayInSeoul, weekday, whenLabel, type Race,
 } from "./races.ts";
 
 const race = (over: Partial<Race> = {}): Race => ({
   id: "a", name: "서울마라톤", date: "2027-03-21", month: 3, start_time: null, country: "KR",
   is_domestic: true, region: "서울", city: "광화문광장", courses: ["풀", "10K"],
   registration: { start: "2026-12-01", end: "2026-12-31", status: "open" },
-  verified: false, major: false, note: null, link_url: null, ...over,
+  verified: false, major: false, note: null, link_url: null, official_url: null, ...over,
 });
 const reg = (start: string | null, end: string | null) => race({ registration: { start, end, status: "" } });
 
@@ -84,6 +84,25 @@ test("보기 방식은 주소에 남는다", () => {
   assert.equal(filtersToQuery({ ...EMPTY_FILTERS, month: 3 }, "calendar"), "view=calendar&month=3");
   assert.equal(parseView({ view: "calendar" }), "calendar");
   assert.equal(parseView({ view: "x" }), "list");
+});
+
+test("상세의 날짜는 오늘을 끼워 순서대로 놓고, 모르는 날짜는 뺀다", () => {
+  const labels = (r: Race, today: string) => keyDates(r, today).map((d) => d.label);
+  assert.deepEqual(labels(race(), "2026-12-28"), ["접수 시작", "오늘", "접수 마감", "대회일"]);
+  assert.deepEqual(labels(race(), "2026-12-31"), ["접수 시작", "오늘", "접수 마감", "대회일"]);
+  assert.deepEqual(labels(race({ date: null, registration: { start: null, end: null, status: "" } }), "2026-12-28"), ["오늘"]);
+  assert.equal(whenLabel("2026-12-28", "2026-12-31"), "3일 남음");
+  assert.equal(whenLabel("2026-12-28", "2026-12-28"), "오늘");
+  assert.equal(whenLabel("2026-12-28", "2026-12-01"), "27일 전");
+  assert.equal(fullDate(race()), "2027년 3월 21일 일요일");
+  assert.equal(fullDate(race({ date: null, month: 10 })), "2027년 10월 중, 날짜 미정");
+});
+
+test("모음 사이트 링크를 공식 사이트로 부르지 않는다", () => {
+  const kind = (link_url: string, official_url: string | null, verified: boolean) => linkKind({ link_url, official_url, verified });
+  assert.equal(kind("https://a.kr", "https://a.kr", false), "official");
+  assert.equal(kind("https://b.kr", "https://a.kr", true), "verified");
+  assert.equal(kind("https://b.kr", null, false), "listing");
 });
 
 test("장소와 링크", () => {
