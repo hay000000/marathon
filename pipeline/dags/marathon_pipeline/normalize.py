@@ -12,9 +12,13 @@ _COURSE_MAP = [
 ]
 
 
+# 종목이 아니라 '아직 모름'을 뜻하는 값
+_NOT_A_COURSE = re.compile(r"^(추후\s*(안내|공지|공개|발표)|미정|미공개|미공표|tbd|tba|-)$", re.I)
+
+
 def course(c: str) -> str | None:
     s = c.strip().lower().replace(" ", "")
-    if not s:
+    if not s or _NOT_A_COURSE.match(c.strip()):
         return None
     for pat, name in _COURSE_MAP:
         if re.search(pat, s):
@@ -25,11 +29,28 @@ def course(c: str) -> str | None:
     return c.strip()
 
 
+def _split_outside_parens(text: str) -> list[str]:
+    """쉼표·가운뎃점 등으로 나누되 괄호 안은 나누지 않습니다: '커플런(2인-남,여), 5K' → ['커플런(2인-남,여)', '5K']"""
+    parts, buf, depth = [], [], 0
+    for ch in text:
+        if ch in "([（":
+            depth += 1
+        elif ch in ")]）" and depth:
+            depth -= 1
+        if depth == 0 and ch in ",·/|、":
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
 def courses(text: str | None) -> list[str]:
     if not text:
         return []
     out: list[str] = []
-    for part in re.split(r"[,·/|、]+", text):
+    for part in _split_outside_parens(text):
         c = course(part)
         if c and c not in out:
             out.append(c)
