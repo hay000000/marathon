@@ -6,42 +6,49 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetClose, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
-  EMPTY_FILTERS, SCOPES, STATUSES, filtersToQuery, matchesExceptMonth, regStatus, stampInSeoul,
-  type Filters, type Meta, type Race,
+  EMPTY_FILTERS, SCOPES, STATUSES, filtersToQuery, firstMonth, matchesExceptMonth, regStatus, stampInSeoul,
+  type Filters, type Meta, type Race, type View,
 } from "@/lib/races";
+import { cn } from "@/lib/utils";
 import { FilterPanel } from "./filter-panel";
 import { MonthLanes } from "./month-lanes";
+import { RaceCalendar } from "./race-calendar";
 import { RaceList } from "./race-list";
 
-export function RaceFinder({ races, meta, today, initial }: {
+export function RaceFinder({ races, meta, today, initial, initialView }: {
   races: Race[];
   meta: Meta;
   today: string;
   initial: Filters;
+  initialView: View;
 }) {
   const [filters, setFilters] = useState(initial);
+  const [view, setView] = useState(initialView);
 
-  function change(patch: Partial<Filters>) {
+  function change(patch: Partial<Filters>, nextView = view) {
     const next = { ...filters, ...patch };
     setFilters(next);
+    setView(nextView);
     // 주소에 남겨 새로고침과 공유가 되게 합니다
-    const query = filtersToQuery(next);
+    const query = filtersToQuery(next, nextView);
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   }
   const reset = () => change(EMPTY_FILTERS);
 
-  const { shown, counts } = useMemo(() => {
+  const { shown, counts, month } = useMemo(() => {
     const matched = races.filter((r) => matchesExceptMonth(r, filters, today));
     const counts = Array<number>(12).fill(0);
     matched.forEach((r) => counts[r.month - 1]++);
-    return { counts, shown: filters.month ? matched.filter((r) => r.month === filters.month) : matched };
-  }, [races, filters, today]);
+    // 달력은 늘 한 달을 보여 줍니다
+    const month = filters.month ?? (view === "calendar" ? firstMonth(counts, today) : null);
+    return { counts, month, shown: month ? matched.filter((r) => r.month === month) : matched };
+  }, [races, filters, today, view]);
 
   const openCount = useMemo(() => races.filter((r) => regStatus(r, today) === "open").length, [races, today]);
 
   const without = (values: string[], v: string) => values.filter((x) => x !== v);
   const applied: { label: string; remove: Partial<Filters> }[] = [
-    ...(filters.month ? [{ label: `${filters.month}월`, remove: { month: null } }] : []),
+    ...(filters.month && view === "list" ? [{ label: `${filters.month}월`, remove: { month: null } }] : []),
     ...(filters.scope !== "all" ? [{ label: SCOPES[filters.scope], remove: { scope: "all" as const } }] : []),
     ...filters.statuses.map((s) => ({
       label: STATUSES[s as keyof typeof STATUSES], remove: { statuses: without(filters.statuses, s) },
@@ -49,7 +56,7 @@ export function RaceFinder({ races, meta, today, initial }: {
     ...filters.courses.map((c) => ({ label: c, remove: { courses: without(filters.courses, c) } })),
     ...filters.regions.map((r) => ({ label: r, remove: { regions: without(filters.regions, r) } })),
   ];
-  const panelCount = applied.length - (filters.month ? 1 : 0);
+  const panelCount = applied.length - (filters.month && view === "list" ? 1 : 0);
   const panel = <FilterPanel filters={filters} regions={meta.regions} onChange={change} />;
 
   return (
@@ -60,7 +67,7 @@ export function RaceFinder({ races, meta, today, initial }: {
           <p className="mt-2 mb-6 text-base sm:text-lg">
             국내외 대회 {races.length}개 중 {openCount}개가 지금 접수 중입니다. 레인을 누르면 그 달만 볼 수 있습니다.
           </p>
-          <MonthLanes counts={counts} selected={filters.month} onSelect={(month) => change({ month })} />
+          <MonthLanes counts={counts} selected={month} onSelect={(m) => change({ month: view === "calendar" ? (m ?? month) : m })} />
         </div>
       </header>
 
@@ -98,7 +105,20 @@ export function RaceFinder({ races, meta, today, initial }: {
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <p role="status" className="mr-1 font-bold">대회 {shown.length}개</p>
+            <div role="group" aria-label="보기 방식" className="mr-2 flex rounded-md bg-secondary p-1">
+              {([["list", "목록"], ["calendar", "달력"]] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={view === key}
+                  onClick={() => change({}, key)}
+                  className={cn("h-9 rounded-sm px-4 text-[15px]", view === key ? "bg-background font-bold" : "text-muted-foreground hover:text-foreground")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p role="status" className="mr-1 font-bold">{view === "calendar" && `${month}월 `}대회 {shown.length}개</p>
             {applied.map(({ label, remove }) => (
               <button
                 key={label}
@@ -117,7 +137,9 @@ export function RaceFinder({ races, meta, today, initial }: {
             )}
           </div>
 
-          {shown.length > 0 ? (
+          {view === "calendar" && month ? (
+            <RaceCalendar races={shown} month={month} today={today} onMonth={(m) => change({ month: m })} />
+          ) : shown.length > 0 ? (
             <RaceList races={shown} today={today} />
           ) : (
             <div className="py-16">

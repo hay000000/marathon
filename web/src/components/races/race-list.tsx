@@ -33,7 +33,7 @@ function Registration({ race, today }: { race: Race; today: string }) {
 
 const MAX_COURSES = 6;
 
-function RaceItem({ race, today }: { race: Race; today: string }) {
+export function RaceItem({ race, today }: { race: Race; today: string }) {
   const link = safeLink(race.link_url);
   const extra = race.courses.slice(MAX_COURSES);
   return (

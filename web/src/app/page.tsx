@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { RaceFinder } from "@/components/races/race-finder";
 import { loadRaces } from "@/lib/api";
-import { parseFilters, todayInSeoul } from "@/lib/races";
+import { parseFilters, parseView, todayInSeoul } from "@/lib/races";
 
 export default function Page({ searchParams }: PageProps<"/">) {
   return (
@@ -52,6 +52,7 @@ async function Races({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
       meta={data.meta}
       today={todayInSeoul()}
       initial={parseFilters(params, data.meta.regions)}
+      initialView={parseView(params)}
     />
   );
 }

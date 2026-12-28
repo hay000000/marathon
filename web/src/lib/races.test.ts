@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  EMPTY_FILTERS, daysBetween, filtersToQuery, groupRaces, matchesExceptMonth, parseFilters,
-  placeOf, regStatus, safeLink, stampInSeoul, todayInSeoul, weekday, type Race,
+  EMPTY_FILTERS, calendarWeeks, daysBetween, filtersToQuery, firstMonth, groupRaces, matchesExceptMonth, parseFilters, parseView,
+  placeOf, regStatus, safeLink, shortName, stampInSeoul, todayInSeoul, weekday, type Race,
 } from "./races.ts";
 
 const race = (over: Partial<Race> = {}): Race => ({
@@ -55,6 +55,35 @@ test("날짜 미정은 그 달의 맨 뒤로 묶는다", () => {
   const g = groupRaces([race({ month: 10, date: null }), race({ month: 10, date: "2027-10-10" }), race()]);
   assert.deepEqual(g.map((m) => [m.month, m.count]), [[3, 1], [10, 2]]);
   assert.deepEqual(g[1].dates.map((d) => d.date), ["2027-10-10", null]);
+});
+
+test("달력은 월요일부터 시작하고 그 달의 날짜를 모두 담는다", () => {
+  assert.deepEqual(calendarWeeks(1)[0], [null, null, null, null, 1, 2, 3]);
+  assert.deepEqual(calendarWeeks(2).map((w) => w.length), [7, 7, 7, 7]);
+  assert.equal(calendarWeeks(8).length, 6);
+  for (let m = 1; m <= 12; m++) {
+    const days = calendarWeeks(m).flat().filter((d) => d !== null);
+    assert.deepEqual(days, days.map((_, i) => i + 1));
+  }
+});
+
+test("달력의 첫 달은 앞으로 대회가 있는 달이다", () => {
+  const counts = [2, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0];
+  assert.equal(firstMonth(counts, "2026-12-28"), 1);
+  assert.equal(firstMonth(counts, "2027-02-10"), 4);
+  assert.equal(firstMonth(counts, "2027-06-10"), 6);
+});
+
+test("달력 칸의 대회 이름은 앞머리만 뺀다", () => {
+  assert.equal(shortName("제31회 2027 오키나와마라톤"), "오키나와마라톤");
+  assert.equal(shortName("2027 새해일출런"), "새해일출런");
+  assert.equal(shortName("서울마라톤 (제97회 동아마라톤)"), "서울마라톤 (제97회 동아마라톤)");
+});
+
+test("보기 방식은 주소에 남는다", () => {
+  assert.equal(filtersToQuery({ ...EMPTY_FILTERS, month: 3 }, "calendar"), "view=calendar&month=3");
+  assert.equal(parseView({ view: "calendar" }), "calendar");
+  assert.equal(parseView({ view: "x" }), "list");
 });
 
 test("장소와 링크", () => {

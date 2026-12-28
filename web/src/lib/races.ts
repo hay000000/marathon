@@ -59,6 +59,25 @@ export function shortDate(iso: string) {
   return `${m}월 ${d}일`;
 }
 
+const YEAR = 2027;
+export const isoDate = (month: number, day: number) =>
+  `${YEAR}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+/** 월요일부터 시작하는 주 단위 날짜. 그 달이 아닌 칸은 null입니다. */
+export function calendarWeeks(month: number): (number | null)[][] {
+  const lead = (weekday(isoDate(month, 1)).index + 6) % 7;
+  const days = new Date(Date.UTC(YEAR, month, 0)).getUTCDate();
+  return Array.from({ length: Math.ceil((lead + days) / 7) }, (_, w) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const day = w * 7 + i - lead + 1;
+      return day >= 1 && day <= days ? day : null;
+    }),
+  );
+}
+
+/** 달력 칸에서는 모두 같은 앞머리(2027, 제12회)를 빼고 보여 줍니다. */
+export const shortName = (name: string) => name.replace(/^(?:(?:2027년?|제\s*\d+회)\s+)+(?=\S)/, "");
+
 /** API의 status는 하루 한 번 계산된 값이라, 오늘 날짜로 다시 계산합니다. */
 export function regStatus(race: Pick<Race, "date" | "registration">, today: string): RegStatus {
   const { start, end } = race.registration;
@@ -68,6 +87,9 @@ export function regStatus(race: Pick<Race, "date" | "registration">, today: stri
   if (start) return "open";
   return "unknown";
 }
+
+export type View = "list" | "calendar";
+export const parseView = (params: Params): View => (list(params.view)[0] === "calendar" ? "calendar" : "list");
 
 export type Filters = {
   q: string;
@@ -99,8 +121,9 @@ export function parseFilters(params: Params, regions: string[]): Filters {
   };
 }
 
-export function filtersToQuery(f: Filters): string {
+export function filtersToQuery(f: Filters, view: View = "list"): string {
   const p = new URLSearchParams();
+  if (view !== "list") p.set("view", view);
   if (f.q.trim()) p.set("q", f.q.trim());
   if (f.scope !== "all") p.set("scope", f.scope);
   if (f.month) p.set("month", String(f.month));
@@ -108,6 +131,13 @@ export function filtersToQuery(f: Filters): string {
   f.courses.forEach((c) => p.append("course", c));
   f.statuses.forEach((s) => p.append("status", s));
   return p.toString();
+}
+
+/** 월을 고르지 않았을 때 달력이 처음 보여 줄 달: 앞으로 대회가 있는 첫 달 */
+export function firstMonth(counts: number[], today: string): number {
+  const from = today < `${YEAR}-01-01` ? 0 : today > `${YEAR}-12-31` ? 11 : Number(today.slice(5, 7)) - 1;
+  const next = counts.findIndex((n, i) => i >= from && n > 0);
+  return (next < 0 ? from : next) + 1;
 }
 
 /** 월을 뺀 조건. 레인의 월별 개수는 이 결과로 셉니다. */
