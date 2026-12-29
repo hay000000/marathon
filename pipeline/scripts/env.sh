@@ -25,6 +25,8 @@ export AIRFLOW__CORE__LOAD_EXAMPLES=False
 export AIRFLOW__CORE__EXECUTOR=LocalExecutor
 export AIRFLOW__CORE__DEFAULT_TIMEZONE=Asia/Seoul
 export AIRFLOW__API__PORT="${AIRFLOW_PORT:-8081}"   # 다른 Airflow(8080)와 겹치지 않게
+# 태스크가 상태를 보고하는 주소. 안 정하면 8080으로 붙어서 태스크가 시작도 못 하고 실패합니다.
+export AIRFLOW__CORE__EXECUTION_API_SERVER_URL="http://localhost:$AIRFLOW__API__PORT/execution/"
 export AIRFLOW__DATABASE__SQL_ALCHEMY_CONN="postgresql+psycopg2://$PGUSER@$PGHOST:$PGPORT/$AIRFLOW_META_DB"
 # DAG가 쓰는 수집 결과 DB (Airflow 연결 id: marathon_db)
 export AIRFLOW_CONN_MARATHON_DB="postgresql://$MARATHON_PGUSER@$MARATHON_PGHOST:$MARATHON_PGPORT/$MARATHON_DB"
