@@ -21,10 +21,33 @@ Airflow는 Windows에서 바로 돌지 않으므로 **WSL(Ubuntu)** 에서 실�
 init_schema → load_manual          ┐
             → collect_runpick      ┤
             → collect_runningwikii ┴→ merge_races → check_official_links → dbt_build → export_site_data
+                                   └→ check_collection
 ```
 
 - `dbt_build`: `pipeline/dbt` 의 모델을 만들고 test합니다. test가 하나라도 실패하면 `export_site_data`를 건너뛰어, 화면에는 마지막으로 통과한 데이터가 남습니다.
 - `export_site_data`: dbt가 만든 `marathon.race_calendar`를 읽어 캘린더 화면이 읽는 저장소 루트의 `races.js`를 다시 만듭니다.
+
+- `check_collection`: 출처별 수집 건수를 평소와 비교합니다 (아래 '수집 감시').
+
+## 수집 감시
+
+크롤러는 사이트가 막히거나 HTML이 바뀌어도 오류 없이 0건으로 끝날 수 있고, Airflow가 꺼지면 DAG 안의 검사도 함께 멈춥니다. 그래서 두 겹으로 봅니다.
+
+| 어디서 | 무엇을 | 이상이면 |
+|---|---|---|
+| DAG 안 `check_collection` | 0건, 최근 정상 실행 5번의 중앙값보다 20% 넘게 감소, 실패한 페이지 10% 초과, 수집 기록 없음 | 실행 전체가 실패로 남고 `collect_run.check_status = 'alert'` |
+| Airflow 바깥 `scripts/watchdog.ps1` | Airflow 응답·scheduler 상태, 출처별 마지막 정상 수집과 `race_calendar` 갱신이 30시간 이내인지, 최근 실행의 alert | Windows 알림 + `%LOCALAPPDATA%\marathon\watchdog.log` |
+
+- 수집 이상은 화면 갱신을 막지 않습니다. 원본은 지우지 않고 쌓기만 해서, 덜 받아도 기존 대회가 사라지지 않습니다.
+- 이상으로 판단한 실행은 비교 기준에서 뺍니다. 넣으면 며칠 뒤 나쁜 값이 '평소'가 되어 경고가 저절로 꺼집니다.
+- 정말로 대회 수가 줄었거나 수집 연도를 바꿨으면 이전 기록을 기준에서 뺍니다: `update marathon.collect_run set check_status = 'ignored' where source = 'runpick' and id < <새 기준이 될 실행 id>;`
+- 한계: PC가 꺼져 있는 동안에는 알리지 못하고, 켜진 뒤에 알립니다.
+
+```powershell
+# Windows PowerShell, pipeline 폴더에서
+powershell -ExecutionPolicy Bypass -File scripts\watchdog.ps1            # 한 번 확인
+powershell -ExecutionPolicy Bypass -File scripts\watchdog.ps1 -Install   # 매일 09:30 자동 확인 (해제: -Uninstall)
+```
 
 ## dbt (`pipeline/dbt`)
 
@@ -44,7 +67,7 @@ source  marathon.source_race, race, link_check      (Airflow가 저장)
 | assert_courses_normalized | 풀코스·10km 같은 원래 표기가 남지 않아야 함 |
 | assert_source_race_unique | 원본 (사이트, id) 중복 없음 |
 | assert_source_reg_period, assert_reg_before_race | 원본 오타 경고 (warn) |
-| source freshness | 원본이 2일 넘게 갱신 안 되면 경고, 7일이면 실패 |
+| source freshness | 크롤링한 원본(manual 제외)이 2일 넘게 갱신 안 되면 경고, 7일이면 실패 |
 
 ```bash
 source scripts/env.sh && cd dbt
@@ -64,7 +87,7 @@ $DBT_BIN docs generate && $DBT_BIN docs serve --port 8082   # 테이블 설명·
 | `marathon.source_race` | 사이트별 원본 한 행씩 (`raw` jsonb에 파싱 전 값) |
 | `marathon.race` | 날짜 + 정규화한 이름으로 합친 대회. 값이 겹치면 런픽 우선 |
 | `marathon.link_check` | 공식 링크가 실제로 열리는지 |
-| `marathon.collect_run` | 실행마다 받은 페이지·대회·실패 수 |
+| `marathon.collect_run` | 실행마다 받은 페이지·대회·실패 수와 평소 대비 판단 |
 | `marathon.stg_race`, `stg_link_check` (view) | dbt staging |
 | `marathon.race_calendar` (table) | dbt mart: 화면·API가 읽는 대회 목록 |
 

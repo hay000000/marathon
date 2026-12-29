@@ -70,6 +70,9 @@ create table if not exists marathon.collect_run (
     started_at  timestamptz not null,
     finished_at timestamptz not null default now()
 );
+-- check_collection의 판단
+alter table marathon.collect_run add column if not exists check_status text;
+alter table marathon.collect_run add column if not exists check_note   text;
 
 -- 설명 (DBeaver 등에서 보임)
 comment on schema marathon is '마라톤 대회 수집 데이터 (Airflow DAG marathon_collect가 매일 갱신)';
@@ -131,3 +134,5 @@ comment on column marathon.collect_run.parsed      is '대회로 읽힌 수';
 comment on column marathon.collect_run.failed      is '받기·읽기에 실패한 수';
 comment on column marathon.collect_run.started_at  is '시작 시각';
 comment on column marathon.collect_run.finished_at is '끝난 시각';
+comment on column marathon.collect_run.check_status is '평소와 비교한 판단 (ok, alert, ignored: 사람이 비교 기준에서 뺀 실행, 비어 있음: 판단 전)';
+comment on column marathon.collect_run.check_note  is '이상으로 판단한 이유';
