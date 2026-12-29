@@ -10,6 +10,8 @@ sources:
         config:
           loaded_at_field: last_seen_at
           freshness:
+            # manual은 로컬 파일이라 매일 갱신됩니다. 빼지 않으면 크롤러가 모두 멈춰도 통과합니다
+            filter: source <> 'manual'
             warn_after: {count: 2, period: day}
             error_after: {count: 7, period: day}
         columns:

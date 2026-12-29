@@ -2,6 +2,10 @@
 
 init_schema → (load_manual, collect_runpick, collect_runningwikii) → merge_races → check_official_links → dbt_build → export_site_data
 
+  └ 수집 셋이 끝나면 check_collection 이 따로 돕니다
+
+- check_collection: 출처별 수집 건수를 평소와 비교합니다. 급감·실패가 있으면 이 태스크가 실패해 실행 전체가 실패로 남습니다.
+  받은 데이터는 지우지 않고 쌓기만 하므로 화면 갱신은 막지 않습니다.
 - load_manual: 손으로 확인한 대회(pipeline/data/manual_races.json)를 출처 manual 로 넣습니다. 합칠 때 가장 먼저 씁니다.
 - dbt_build: pipeline/dbt 의 모델을 만들고 test합니다 (staging view → mart table marathon.race_calendar).
   test가 실패하면 export_site_data를 건너뛰어, 화면에는 마지막으로 test를 통과한 데이터가 남습니다.
@@ -23,7 +27,7 @@ import pendulum
 from airflow.providers.postgres.hooks.postgres import PostgresHook
 from airflow.sdk import Param, dag, get_current_context, task
 
-from marathon_pipeline import db, export
+from marathon_pipeline import checks, db, export
 from marathon_pipeline.fetch import PoliteSession
 from marathon_pipeline.sources import manual, runningwikii, runpick
 
@@ -99,6 +103,16 @@ def marathon_collect():
         since = date.fromisoformat(params["wikii_since"])
         return _run(runningwikii.SOURCE, lambda st: runningwikii.collect(s, int(params["year"]), since, st))
 
+    @task(trigger_rule="all_done")  # 수집이 실패해도 돌고, 마지막 태스크라서 실패하면 실행 전체가 실패로 남습니다
+    def check_collection():
+        conn = _conn()
+        try:
+            problems = checks.check_run(conn, get_current_context()["run_id"])
+        finally:
+            conn.close()
+        if problems:
+            raise RuntimeError("수집 이상: " + ", ".join(f"{s} {why}" for s, why in problems.items()))
+
     @task(trigger_rule="all_done")  # 한 사이트가 실패해도 받은 만큼 합칩니다
     def merge_races():
         conn = _conn()
@@ -154,7 +168,8 @@ def marathon_collect():
     init = init_schema()
     sources = [load_manual(), collect_runpick(), collect_runningwikii()]
     merged = merge_races()
-    init >> sources >> merged >> check_official_links() >> dbt_build() >> export_site_data()
+    init >> sources >> check_collection()
+    sources >> merged >> check_official_links() >> dbt_build() >> export_site_data()
 
 
 marathon_collect()
